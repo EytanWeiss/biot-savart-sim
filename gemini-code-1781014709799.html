@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>סימולציה מתקדמת - חוק ביו-סבאר ומכפלה ווקטורית מלאה</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        p {
+            max-width: 850px;
+            text-align: center;
+            line-height: 1.5;
+        }
+        #container {
+            display: flex;
+            gap: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .canvas-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        canvas {
+            border: 1px solid #ccc;
+            background-color: #fafafa;
+            border-radius: 8px;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .slider-row label {
+            width: 200px;
+            font-weight: bold;
+        }
+        .slider-row input[type="range"] {
+            flex-grow: 1;
+        }
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            margin-top: 5px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        #info-panel {
+            width: 360px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            font-size: 15px;
+            border-right: 3px solid #3498db;
+            padding-right: 20px;
+        }
+        .math {
+            font-family: 'Courier New', Courier, monospace;
+            background: #eef2f7;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin: 5px 0;
+            display: inline-block;
+            direction: ltr;
+        }
+        .vector-box {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+        .highlight-blue { color: #2980b9; font-weight: bold; }
+        .highlight-red { color: #c0392b; font-weight: bold; }
+        .highlight-green { color: #27ae60; font-weight: bold; }
+        .highlight-purple { color: #8e44ad; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>חוק ביו-סבאר: היפוך זרם ומעבר בין צדדים</h1>
+    <p>
+        בסימולציה זו תוכל לבדוק כיצד <b>כיוון הזרם</b> והמיקום של <b>P (מעל או מתחת לתיל)</b> משפיעים על סימן המכפלה הווקטורית. <br>
+        הפוך את כיוון הזרם בעזרת הכפתור, או שנה את <span class="highlight-blue">R</span> לערך שלילי כדי להעביר את הנקודה אל מתחת לתיל.
+    </p>
+
+    <div id="container">
+        <div class="canvas-area">
+            <canvas id="simCanvas" width="600" height="400"></canvas>
+            
+            <div class="controls">
+                <div class="slider-row">
+                    <label for="sliderX">מיקום אופקי (<span class="highlight-green">x</span>):</label>
+                    <input type="range" id="sliderX" min="-200" max="400" value="200">
+                    <span id="sliderXVal" style="width: 40px; text-align: left;">200</span>
+                </div>
+                <div class="slider-row">
+                    <label for="sliderR">מיקום אנכי (<span class="highlight-blue">R</span> - מעל/מתחת):</label>
+                    <input type="range" id="sliderR" min="-160" max="160" value="100">
+                    <span id="sliderRVal" style="width: 40px; text-align: left;">100</span>
+                </div>
+                <div class="btn-row">
+                    <button id="toggleCurrentBtn">הפוך את כיוון הזרם (dl)</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="info-panel">
+            <h3>מצב מערכת:</h3>
+            <div>כיוון הזרם (<span class="highlight-green">dl</span>): <span id="currentDirText" class="math" style="color:#27ae60;">ימינה (+dx)</span></div>
+            <div>מיקום אופקי (<span class="highlight-green">x</span>): <span id="valX" class="math">0</span></div>
+            <div>מרחק אנכי (<span class="highlight-blue">R</span>): <span id="valR" class="math">0</span></div>
+            <div>מרחק כולל (<span class="highlight-red">r</span>): <span id="valDist" class="math">0</span></div>
+            
+            <hr style="width:100%; border:0; border-top:1px solid #ddd; margin:10px 0;">
+            
+            <h3>הגישה הגיאומטרית (גודל טהור):</h3>
+            <div>הזווית <span class="highlight-purple">&theta;</span> הגאומטרית: <span id="valAngle" class="math">0&deg;</span></div>
+            <div>ערך ה-<span class="highlight-purple">sin(&theta;)</span> הגאומטרי: <span id="valSinTrue" class="math">0</span></div>
+            <div>היחס <span class="highlight-blue">|R| / r</span>: <span id="valSinRatio" class="math">0</span></div>
+            
+            <hr style="width:100%; border:0; border-top:1px solid #ddd; margin:10px 0;">
+
+            <h3>הגישה הווקטורית הפורמלית:</h3>
+            <p style="font-size:13px; margin:2px 0;">חישוב המכפלה הווקטורית כולל סימנים:</p>
+            <div class="vector-box">
+                <b>dl &times; r = <span id="vectorCalc" style="font-family:monospace; font-weight:bold; color:#c0392b;">0</span></b>
+                <br><br>
+                <b>כיוון השדה המגנטי (B):</b> <br>
+                <span id="fieldDirectionText" style="font-weight:bold; font-size:16px;"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const sliderX = document.getElementById('sliderX');
+        const sliderR = document.getElementById('sliderR');
+        const sliderXVal = document.getElementById('sliderXVal');
+        const sliderRVal = document.getElementById('sliderRVal');
+        const toggleCurrentBtn = document.getElementById('toggleCurrentBtn');
+
+        // נקודת ראשית הצירים (מיקום אלמנט הזרם dl)
+        const originX = 200;
+        const originY = 200; // מרכז הקנבס בגובה
+
+        // כיוון הזרם: 1 לימינה (+), -1 לשמאלה (-)
+        let currentDirection = 1; 
+
+        toggleCurrentBtn.addEventListener('click', () => {
+            currentDirection *= -1;
+            drawSim();
+        });
+
+        function drawSim() {
+            // קבלת ערכים מהסליידרים
+            const dx = parseInt(sliderX.value);
+            const dy = parseInt(sliderR.value); // dy חיובי = מעל התיל, שלילי = מתחת לתיל
+
+            sliderXVal.innerText = dx;
+            sliderRVal.innerText = dy;
+
+            // מיקום נקודה P על המסך (היפוך סימן עבור ציר ה-Y של המסך)
+            const pX = originX + dx;
+            const pY = originY - dy; 
+
+            const r = Math.sqrt(dx*dx + dy*dy);
+
+            // ניקוי מסך
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. ציר X - התיל האופקי
+            ctx.strokeStyle = '#ddd';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(canvas.width, originY);
+            ctx.stroke();
+
+            // 2. אלמנט הזרם dl בראשית
+            ctx.strokeStyle = '#27ae60';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            if (currentDirection === 1) {
+                ctx.moveTo(originX - 25, originY);
+                ctx.lineTo(originX + 25, originY);
+                ctx.stroke();
+                // חץ ימינה
+                ctx.fillStyle = '#27ae60';
+                ctx.beginPath();
+                ctx.moveTo(originX + 25, originY - 7);
+                ctx.lineTo(originX + 39, originY);
+                ctx.lineTo(originX + 25, originY + 7);
+                ctx.fill();
+            } else {
+                ctx.moveTo(originX + 25, originY);
+                ctx.lineTo(originX - 25, originY);
+                ctx.stroke();
+                // חץ שמאלה
+                ctx.fillStyle = '#27ae60';
+                ctx.beginPath();
+                ctx.moveTo(originX - 25, originY - 7);
+                ctx.lineTo(originX - 39, originY);
+                ctx.lineTo(originX - 25, originY + 7);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#27ae60';
+            ctx.font = 'bold 13px Arial';
+            ctx.fillText(currentDirection === 1 ? 'dl (+)' : 'dl (-)', originX - 15, originY - 15);
+
+            // 3. קו עזר אופקי x לנקודה P
+            ctx.strokeStyle = '#27ae60';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(originX, originY);
+            ctx.lineTo(pX, originY);
+            ctx.stroke();
+
+            // 4. קו אנכי R (מעל או מתחת לתיל)
+            ctx.strokeStyle = '#2980b9';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(pX, originY);
+            ctx.lineTo(pX, pY);
+            ctx.stroke();
+
+            // 5. ווקטור המרחק r (היתר)
+            ctx.strokeStyle = '#c0392b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(originX, originY);
+            ctx.lineTo(pX, pY);
+            ctx.stroke();
+
+            // 6. חישוב וציור הזווית הגיאומטרית תטא (בין ווקטור הזרם dl לווקטור r)
+            // ווקטור הזרם
+            const vdlX = currentDirection;
+            const vdlY = 0;
+            // ווקטור המרחק מהראשית ל-P
+            const vrX = dx;
+            const vrY = dy; 
+
+            // מכפלה סקלרית למציאת הזווית הגיאומטרית ביניהם
+            const dotProduct = vdlX * vrX + vdlY * vrY;
+            const cosTheta = dotProduct / (1 * r);
+            const displayThetaRad = Math.acos(Math.max(-1, Math.min(1, cosTheta))); // הגבלה למניעת שגיאות דיוק
+
+            // ציור קשת הזווית
+            ctx.strokeStyle = '#8e44ad';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            let startAngle = currentDirection === 1 ? 0 : Math.PI;
+            let endAngle = Math.atan2(-dy, dx);
+            
+            // תיקון ציור הקשת בהתאם לרביעים
+            if (dy >= 0) {
+                ctx.arc(originX, originY, 30, startAngle, endAngle, currentDirection === 1 ? true : (dx >= 0));
+            } else {
+                ctx.arc(originX, originY, 30, startAngle, endAngle, currentDirection === 1 ? false : (dx < 0));
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = '#8e44ad';
+            ctx.font = '16px Arial';
+            ctx.fillText('θ', originX + (dx >= 0 ? 35 : -45), originY + (dy >= 0 ? -10 : 20));
+
+            // 7. ציור נקודה P
+            ctx.fillStyle = '#e67e22';
+            ctx.beginPath();
+            ctx.arc(pX, pY, 8, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText('P', pX + 12, pY - 5);
+
+            // 8. עדכון נתוני הפאנל
+            document.getElementById('currentDirText').innerText = currentDirection === 1 ? "ימינה (+dx)" : "שמאלה (-dx)";
+            document.getElementById('valX').innerText = dx.toFixed(0);
+            document.getElementById('valR').innerText = dy.toFixed(0);
+            document.getElementById('distText').innerText = ""; // ללא שימוש
+        }
+    </script>
+    
+    <script>
+        // דריסת הפונקציה הקודמת כדי לוודא שכל שמות ה-ID מסונכרנים לחלוטין לקוד המעודכן
+        function drawSim() {
+            const dx = parseInt(sliderX.value);
+            const dy = parseInt(sliderR.value);
+
+            sliderXVal.innerText = dx;
+            sliderRVal.innerText = dy;
+
+            const pX = originX + dx;
+            const pY = originY - dy; 
+
+            const r = Math.sqrt(dx*dx + dy*dy);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // ציר X
+            ctx.strokeStyle = '#ddd';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(canvas.width, originY);
+            ctx.stroke();
+
+            // אלמנט הזרם dl
+            ctx.strokeStyle = '#27ae60';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            if (currentDirection === 1) {
+                ctx.moveTo(originX - 25, originY);
+                ctx.lineTo(originX + 25, originY);
+                ctx.stroke();
+                ctx.fillStyle = '#27ae60';
+                ctx.beginPath(); ctx.moveTo(originX + 25, originY - 7); ctx.lineTo(originX + 39, originY); ctx.lineTo(originX + 25, originY + 7); ctx.fill();
+            } else {
+                ctx.moveTo(originX + 25, originY);
+                ctx.lineTo(originX - 25, originY);
+                ctx.stroke();
+                ctx.fillStyle = '#27ae60';
+                ctx.beginPath(); ctx.moveTo(originX - 25, originY - 7); ctx.lineTo(originX - 39, originY); ctx.lineTo(originX - 25, originY + 7); ctx.fill();
+            }
+
+            ctx.fillStyle = '#27ae60';
+            ctx.font = 'bold 13px Arial';
+            ctx.fillText(currentDirection === 1 ? 'dl (ימינה +)' : 'dl (שמאלה -)', originX - 35, originY - 15);
+
+            // קווי עזר
+            ctx.strokeStyle = '#27ae60';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(originX, originY); ctx.lineTo(pX, originY); ctx.stroke();
+
+            ctx.strokeStyle = '#2980b9';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([]);
+            ctx.beginPath(); ctx.moveTo(pX, originY); ctx.lineTo(pX, pY); ctx.stroke();
+
+            ctx.strokeStyle = '#c0392b';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(originX, originY); ctx.lineTo(pX, pY); ctx.stroke();
+
+            // חישוב זווית גיאומטרית אמיתית (0 עד 180 מעלות) בין הזרם לרדיוס
+            const dot = currentDirection * dx;
+            const cosTheta = dot / r;
+            const displayThetaRad = Math.acos(Math.max(-1, Math.min(1, cosTheta)));
+            const angleDeg = (displayThetaRad * 180 / Math.PI).toFixed(1);
+
+            // ציור קשת הזווית
+            ctx.strokeStyle = '#8e44ad';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let startAngle = currentDirection === 1 ? 0 : Math.PI;
+            let endAngle = Math.atan2(-dy, currentDirection * dx);
+            if(currentDirection === -1) {
+                endAngle = Math.atan2(-dy, dx);
+            }
+            
+            ctx.arc(originX, originY, 30, startAngle, Math.atan2(-dy, dx), dy < 0);
+            ctx.stroke();
+
+            ctx.fillStyle = '#8e44ad';
+            ctx.font = '16px Arial';
+            ctx.fillText('θ', originX + (dx >= 0 ? 35 : -45), originY + (dy >= 0 ? -12 : 22));
+
+            // נקודה P
+            ctx.fillStyle = '#e67e22';
+            ctx.beginPath(); ctx.arc(pX, pY, 8, 0, 2 * Math.PI); ctx.fill();
+            ctx.fillStyle = '#333'; ctx.font = 'bold 16px Arial'; ctx.fillText('P', pX + 12, pY - 5);
+
+            // עדכון טקסטים
+            document.getElementById('currentDirText').innerText = currentDirection === 1 ? "ימינה (+dx)" : "שמאלה (-dx)";
+            document.getElementById('valX').innerText = dx;
+            document.getElementById('valR').innerText = dy;
+            document.getElementById('valDist').innerText = r.toFixed(1);
+            document.getElementById('valAngle').innerText = angleDeg + '°';
+            
+            const sinTrue = Math.sin(displayThetaRad);
+            document.getElementById('valSinTrue').innerText = sinTrue.toFixed(3);
+            document.getElementById('valSinRatio').innerText = (Math.abs(dy) / r).toFixed(3);
+
+            // --- חישוב וקטורי פורמלי (המכפלה הווקטורית המלאה) ---
+            // dℓ = (currentDirection * dx) i
+            // r = dx i + dy j
+            // dℓ × r = (currentDirection * dy) k
+            const crossSign = currentDirection * dy;
+            
+            let calcString = `(${currentDirection === 1 ? 'dx' : '-dx'}\\hat{i}) \\times (${dx >= 0 ? '' : '-'}${Math.abs(dx)}\\hat{i} ${dy >= 0 ? '+' : '-'}${Math.abs(dy)}\\hat{j})`;
+            let resultString = `= (${crossSign >= 0 ? '+' : ''}${crossSign.toFixed(0)}) \\cdot dx \\hat{k}`;
+            document.getElementById('vectorCalc').innerHTML = `${currentDirection === 1 ? 'dx' : '-dx'}&icirc; &times; (${dx}&icirc; ${dy >= 0 ? '+' : ''}${dy}&hat;j) = <span style="color:blue;">${crossSign >= 0 ? '+' : ''}${dy * currentDirection}</span>&middot;dx z&#770;`;
+
+            const directionTextEl = document.getElementById('fieldDirectionText');
+            if (crossSign > 0) {
+                directionTextEl.innerText = "מחוץ לדף ( ⊙ ) - חיובי";
+                directionTextEl.style.color = "#27ae60";
+            } else if (crossSign < 0) {
+                directionTextEl.innerText = "בתוך הדף ( ⊗ ) - שלילי";
+                directionTextEl.style.color = "#c0392b";
+            } else {
+                directionTextEl.innerText = "אפס (0)";
+                directionTextEl.style.color = "#333";
+            }
+        }
+
+        sliderX.addEventListener('input', drawSim);
+        sliderR.addEventListener('input', drawSim);
+        drawSim();
+    </script>
+</body>
+</html>
